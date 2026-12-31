@@ -19,8 +19,8 @@ button:disabled{opacity:.35}.on{background:#ffc43d!important;color:#0f252d}
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:14px;touch-action:none;background:#0b1c22;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.42)}
 
-/* Floating 360° Analog Joystick Zone (Bottom-Left) */
-#joyZone{position:fixed;left:0;bottom:0;width:min(48vw,220px);height:min(40dvh,220px);z-index:25;touch-action:none;user-select:none}
+/* Floating 360° Analog Joystick Zone (Bottom-Right) */
+#joyZone{position:fixed;right:0;bottom:0;width:min(48vw,220px);height:min(40dvh,220px);z-index:25;touch-action:none;user-select:none}
 #joyBase{position:fixed;width:128px;height:128px;margin-left:-64px;margin-top:-64px;border-radius:50%;background:rgba(15,37,45,.42);border:1.5px solid rgba(255,255,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.38);pointer-events:none;opacity:0;transform:scale(.82);transition:opacity .14s ease,transform .14s ease;display:flex;align-items:center;justify-content:center}
 #joyBase.show{opacity:1;transform:scale(1)}
 #joyRing{position:absolute;inset:5px;border-radius:50%;border:2px solid transparent;pointer-events:none;opacity:0;transition:opacity .12s ease}
@@ -28,8 +28,8 @@ canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;bo
 #joyBase::before{content:'';position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(255,255,255,.2);pointer-events:none}
 #joyKnob{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(203,213,225,.92));box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;transform:translate(0,0);transition:transform .08s ease-out,background .12s ease}
 #joyBase.moving #joyKnob{transition:none;background:radial-gradient(circle at 35% 30%,#fff6d1,#ffc43d)}
-/* Subtle idle hint circle in bottom-left */
-#joyHint{position:fixed;left:22px;bottom:22px;width:64px;height:64px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.22);background:rgba(15,37,45,.25);pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-size:18px;transition:opacity .15s ease}
+/* Subtle idle hint circle in bottom-right */
+#joyHint{position:fixed;right:24px;bottom:24px;width:64px;height:64px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.22);background:rgba(15,37,45,.25);pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-size:18px;transition:opacity .15s ease}
 #joyHint.hideHint{opacity:0}
 </style></head><body>
 
@@ -232,7 +232,7 @@ function applyAnalog(vx,vy,dt,now){
  }
 }
 
-/* Floating 360° Analog Virtual Joystick (Bottom-Left) */
+/* Floating 360° Analog Virtual Joystick (Bottom-Right) */
 const joyZone=$('joyZone'),joyBase=$('joyBase'),joyRing=$('joyRing'),joyKnob=$('joyKnob'),joyHint=$('joyHint'),MAX_R=38;
 let joyId=null,joyOriginX=0,joyOriginY=0,joyVec={x:0,y:0},joyActive=false;
 function startJoy(id,x,y){
