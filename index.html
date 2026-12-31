@@ -18,12 +18,19 @@ button:disabled{opacity:.35}.on{background:#ffc43d!important;color:#0f252d}
 #boostHud{color:#38bdf8;min-width:44px;text-align:right}
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:14px;touch-action:none;background:#0b1c22;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.42)}
-#pad{position:fixed;right:18px;bottom:18px;width:136px;height:136px;border-radius:50%;background:rgba(15,37,45,.52);border:1.5px solid rgba(255,255,255,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.42);touch-action:none;user-select:none;z-index:20;display:flex;align-items:center;justify-content:center}
-#joyRing{position:absolute;inset:6px;border-radius:50%;border:2px solid transparent;pointer-events:none;opacity:0;transition:opacity .12s ease}
-#pad.active #joyRing{opacity:1;border-top-color:#ffc43d;box-shadow:0 -4px 14px rgba(255,196,61,.35)}
-#pad::before{content:'';position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(255,255,255,.18);pointer-events:none}
-#knob{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1);box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;transform:translate(0,0);transition:transform .08s ease-out}
-#pad.active #knob{transition:none;background:radial-gradient(circle at 35% 30%,#fff6d1,#ffc43d)}
+
+/* Floating 360° Analog Joystick Zone (Bottom-Left) */
+#joyZone{position:fixed;left:0;bottom:0;width:min(48vw,220px);height:min(40dvh,220px);z-index:25;touch-action:none;user-select:none}
+#joyBase{position:fixed;width:128px;height:128px;margin-left:-64px;margin-top:-64px;border-radius:50%;background:rgba(15,37,45,.42);border:1.5px solid rgba(255,255,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.38);pointer-events:none;opacity:0;transform:scale(.82);transition:opacity .14s ease,transform .14s ease;display:flex;align-items:center;justify-content:center}
+#joyBase.show{opacity:1;transform:scale(1)}
+#joyRing{position:absolute;inset:5px;border-radius:50%;border:2px solid transparent;pointer-events:none;opacity:0;transition:opacity .12s ease}
+#joyBase.moving #joyRing{opacity:1;border-top-color:#ffc43d;box-shadow:0 -4px 12px rgba(255,196,61,.35)}
+#joyBase::before{content:'';position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(255,255,255,.2);pointer-events:none}
+#joyKnob{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(203,213,225,.92));box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;transform:translate(0,0);transition:transform .08s ease-out,background .12s ease}
+#joyBase.moving #joyKnob{transition:none;background:radial-gradient(circle at 35% 30%,#fff6d1,#ffc43d)}
+/* Subtle idle hint circle in bottom-left */
+#joyHint{position:fixed;left:22px;bottom:22px;width:64px;height:64px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.22);background:rgba(15,37,45,.25);pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-size:18px;transition:opacity .15s ease}
+#joyHint.hideHint{opacity:0}
 </style></head><body>
 
 <div id="join" class="screen" style="justify-content:center;gap:14px">
@@ -50,10 +57,9 @@ canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;bo
 <div id="game" class="screen hide">
   <div id="gameTop"><span id="hudInfo">L1/8</span><span id="big"></span><span id="boostHud"></span></div>
   <div id="stage"><canvas id="cv" width="450" height="600"></canvas></div>
-  <div id="pad" aria-label="360 joystick movement control">
-    <div id="joyRing"></div>
-    <div id="knob"></div>
-  </div>
+  <div id="joyHint" aria-hidden="true">◎</div>
+  <div id="joyZone" aria-label="Floating 360 degree joystick"></div>
+  <div id="joyBase" aria-hidden="true"><div id="joyRing"></div><div id="joyKnob"></div></div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -92,7 +98,7 @@ const MAX_LVL=LEVELS.length;
 
 const $=id=>document.getElementById(id), show=id=>['join','lobby','game'].forEach(s=>$(s).classList.toggle('hide',s!==id));
 const me={id:Math.random().toString(36).slice(2),t:Date.now(),char:-1,ready:false,busy:false};
-let sb,ch,code,P=[],G=null,scores={},level=1,AC,buf={},lastStart=0,pics=[],lastStep=0,sent={},timers=[],boostUntil=0,wallCanvas=null;
+let sb,ch,code,P=[],G=null,scores={},level=1,AC,buf={},lastStart=0,pics=[],lastStep=0,lastBump=0,sent={},timers=[],boostUntil=0,wallCanvas=null;
 const D=[[0,-1],[1,0],[0,1],[-1,0]];
 
 const isFile=s=>/\.(mp3|wav|ogg|m4a)$/i.test(s);
@@ -112,7 +118,7 @@ $('enter').onclick=()=>{code=$('code').value.trim();if(!/^[1-9]\d$/.test(code))r
  sb=sb||supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
  ch=sb.channel('maze-'+code,{config:{presence:{key:me.id},broadcast:{self:true}}});
  ch.on('broadcast',{event:'m'},e=>on(e.payload))
-   .on('presence',{event:'sync'},()=>{P=Object.values(ch.presenceState()).map(a=>a[a.length-1]).sort((a,b)=>a.t-b.t||a.id.localeCompare(b.id));sync()})
+   .on('presence',{event:'sync'},()=>{P=Object.values(ch.presenceState()).map(a=>a[a.length-1]).filter(Boolean).sort((a,b)=>a.t-b.t||a.id.localeCompare(b.id));sync()})
    .subscribe(s=>{if(s==='SUBSCRIBED'){show('lobby');track()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){$('note').textContent='Connection failed. Check Supabase & Realtime.';$('enter').disabled=false}})};
 
 CHARS.forEach((c,i)=>{const b=document.createElement('button'),ph=document.createElement('i'),im=new Image();
@@ -176,7 +182,7 @@ function on(m){
  if(m.type==='pos'&&m.id!==me.id&&G.pl[m.id]){Object.assign(G.pl[m.id],{x:m.x,y:m.y});draw()}
  if(m.type==='boost'&&G.M.boosts[m.idx]){G.M.boosts[m.idx][2]=false;draw()}
  if(m.type==='finish'&&G.ids.includes(m.id)){const judge=P.find(p=>G.ids.includes(p.id));if(judge?.id!==me.id)return;
-  if(!G.best){const g=G.seed;timers.push(setTimeout(()=>{if(G&&G.seed===g){const c=G.pl[G.best.id].char;send('win',{g,id:G.best.id,s:{...scores,[c]:(scores[c]||0)+1}})}},850))}
+  if(!G.best){const g=G.seed;timers.push(setTimeout(()=>{if(G&&G.seed===g&&G.best){const c=G.pl[G.best.id].char;send('win',{g,id:G.best.id,s:{...scores,[c]:(scores[c]||0)+1}})}},850))}
   if(!G.best||m.time<G.best.time)G.best=m}
  if(m.type==='win'){G.over=true;clearInterval(G.done);stopJoy();timers.forEach(clearTimeout);timers=[];$('boostHud').textContent='';const c=G.pl[m.id].char;scores=m.s;
   let text=CHARS[c].name+' wins L'+level+'!';
@@ -193,63 +199,102 @@ function draw(){if(!G||!wallCanvas)return;const{M,pl}=G,x=$('cv').getContext('2d
   else{x.fillStyle='#fff';x.font=`bold ${r*1.2}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText(CHARS[p.char].name[0],cx,cy)}
   x.restore();x.beginPath();x.arc(cx,cy,r,0,7);x.lineWidth=id===me.id?3:1.5;x.strokeStyle=id===me.id?'#fff':CHARS[p.char].color;x.stroke()})}
 
-function move(d,alt=-1){const now=performance.now();if(!G||G.over||G.done||now<G.go)return;
- const cd=now<boostUntil?55:115;if(now-lastStep<cd)return;
+/* Continuous 360° analog movement with maze wall-sliding */
+function canMoveCell(cx,cy,dir){
+ const M=G.M;if(cx<0||cy<0||cx>=M.cols||cy>=M.rows)return false;
+ return Boolean(M.open[cy*M.cols+cx]&(1<<dir));
+}
+function applyAnalog(vx,vy,dt,now){
+ if(!G||G.over||G.done||now<G.go)return;
  const p=G.pl[me.id],M=G.M;
- let chosen=-1;
- if(M.open[p.y*M.cols+p.x]&1<<d)chosen=d;
- else if(alt>=0&&(M.open[p.y*M.cols+p.x]&1<<alt))chosen=alt;
- lastStep=now;
- if(chosen<0)return sfx('bump');
- p.x+=D[chosen][0];p.y+=D[chosen][1];
- const bi=M.boosts.findIndex(([bx,by,act])=>act&&bx===p.x&&by===p.y);
+ const speed=(now<boostUntil?9.5:5.2);
+ let nx=p.x+vx*speed*dt, ny=p.y+vy*speed*dt;
+ const cellX=Math.round(p.x), cellY=Math.round(p.y);
+ const minX=canMoveCell(cellX,cellY,3)?cellX-1:cellX;
+ const maxX=canMoveCell(cellX,cellY,1)?cellX+1:cellX;
+ const minY=canMoveCell(cellX,cellY,0)?cellY-1:cellY;
+ const maxY=canMoveCell(cellX,cellY,2)?cellY+1:cellY;
+ const clampedX=Math.max(minX,Math.min(maxX,nx));
+ const clampedY=Math.max(minY,Math.min(maxY,ny));
+ const hitWall=(clampedX!==nx||clampedY!==ny);
+ // Align softly to corridor centerline on perpendicular axis for smooth cornering
+ const alignRate=Math.min(1,dt*14);
+ p.x=Math.abs(vx)>=Math.abs(vy)?clampedX:clampedX+(cellX-clampedX)*alignRate;
+ p.y=Math.abs(vy)>=Math.abs(vx)?clampedY:clampedY+(cellY-clampedY)*alignRate;
+ if(hitWall&&now-lastBump>280){lastBump=now;sfx('bump')}
+ else if(!hitWall&&now-lastStep>160){lastStep=now;sfx('step')}
+ const curX=Math.round(p.x),curY=Math.round(p.y);
+ const bi=M.boosts.findIndex(([bx,by,act])=>act&&bx===curX&&by===curY);
  if(bi>=0){M.boosts[bi][2]=false;boostUntil=now+5000;sfx('boost');send('boost',{g:G.seed,idx:bi})}
- else sfx('step');
  draw();
- if(p.x===M.goal[0]&&p.y===M.goal[1]){const m={g:G.seed,id:me.id,time:now-G.go};$('big').textContent='Finished!';send('finish',m);G.done=setInterval(()=>send('finish',m),1400)}}
+ if(curX===M.goal[0]&&curY===M.goal[1]){
+  const m={g:G.seed,id:me.id,time:now-G.go};$('big').textContent='Finished!';send('finish',m);G.done=setInterval(()=>send('finish',m),1400);
+ }
+}
+
+/* Floating 360° Analog Virtual Joystick (Bottom-Left) */
+const joyZone=$('joyZone'),joyBase=$('joyBase'),joyRing=$('joyRing'),joyKnob=$('joyKnob'),joyHint=$('joyHint'),MAX_R=38;
+let joyId=null,joyOriginX=0,joyOriginY=0,joyVec={x:0,y:0},joyActive=false;
+function startJoy(id,x,y){
+ if(joyActive)return;
+ unlock();joyActive=true;joyId=id;joyOriginX=x;joyOriginY=y;joyVec={x:0,y:0};
+ joyBase.style.left=x+'px';joyBase.style.top=y+'px';
+ joyBase.classList.add('show');joyBase.classList.remove('moving');joyHint.classList.add('hideHint');
+ joyKnob.style.transform='translate(0,0)';
+}
+function moveJoy(id,x,y){
+ if(!joyActive||id!==joyId)return;
+ let dx=x-joyOriginX,dy=y-joyOriginY;
+ const dist=Math.hypot(dx,dy);
+ const clamped=Math.min(dist,MAX_R);
+ const nx=dist>0?dx/dist:0, ny=dist>0?dy/dist:0;
+ joyKnob.style.transform=`translate(${nx*clamped}px,${ny*clamped}px)`;
+ if(dist<8){joyVec={x:0,y:0};joyBase.classList.remove('moving');return}
+ joyBase.classList.add('moving');
+ const strength=Math.min(1,dist/MAX_R);
+ joyVec={x:nx*strength,y:ny*strength};
+ joyRing.style.transform=`rotate(${(Math.atan2(ny,nx)*180/Math.PI)+90}deg)`;
+}
+function stopJoy(){
+ joyActive=false;joyId=null;joyVec={x:0,y:0};
+ joyBase.classList.remove('show','moving');joyHint.classList.remove('hideHint');
+ joyKnob.style.transform='translate(0,0)';
+}
+joyZone.addEventListener('pointerdown',e=>{e.preventDefault();joyZone.setPointerCapture?.(e.pointerId);startJoy('p'+e.pointerId,e.clientX,e.clientY)});
+joyZone.addEventListener('pointermove',e=>moveJoy('p'+e.pointerId,e.clientX,e.clientY));
+joyZone.addEventListener('pointerup',e=>{if(joyId==='p'+e.pointerId)stopJoy()});
+joyZone.addEventListener('pointercancel',e=>{if(joyId==='p'+e.pointerId)stopJoy()});
+joyZone.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];startJoy('t'+t.identifier,t.clientX,t.clientY)},{passive:false});
+joyZone.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)moveJoy('t'+t.identifier,t.clientX,t.clientY)},{passive:false});
+joyZone.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(joyId==='t'+t.identifier)stopJoy()});
+joyZone.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)if(joyId==='t'+t.identifier)stopJoy()});
+
+/* Desktop Keyboard Support (normalized 360° vector) */
+const keys=new Set();
+const KEY={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3,W:0,D:1,S:2,A:3};
+addEventListener('keydown',e=>{if(G&&e.key in KEY){e.preventDefault();keys.add(KEY[e.key])}});
+addEventListener('keyup',e=>{if(e.key in KEY)keys.delete(KEY[e.key])});
+
+/* Main Animation Loop */
+let lastFrame=performance.now();
+function loop(now){
+ const dt=Math.min(0.05,(now-lastFrame)/1000);lastFrame=now;
+ if(G&&!G.over&&!G.done&&now>=G.go){
+  let vx=joyVec.x, vy=joyVec.y;
+  if(!joyActive&&keys.size){
+   let kx=0,ky=0;
+   if(keys.has(3))kx-=1;if(keys.has(1))kx+=1;if(keys.has(0))ky-=1;if(keys.has(2))ky+=1;
+   const len=Math.hypot(kx,ky);if(len){vx=kx/len;vy=ky/len}
+  }
+  if(Math.hypot(vx,vy)>0.05)applyAnalog(vx,vy,dt,now);
+ }
+ requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
 
 setInterval(()=>{if(!G||G.over){if($('boostHud').textContent)$('boostHud').textContent='';return}const rem=Math.max(0,((boostUntil-performance.now())/1000)).toFixed(1);
  $('boostHud').textContent=boostUntil>performance.now()?`⚡${rem}s`:'';},100);
-setInterval(()=>{if(!ch||!G||G.over)return;const p=G.pl[me.id],n=G.ids.length,now=Date.now(),k=p.x+','+p.y;
- if(k!==sent.k&&now-(sent.t||0)>=Math.max(140,12*n*(n+1))){sent={k,t:now};send('pos',{g:G.seed,id:me.id,x:p.x,y:p.y})}},55);
-
-const KEY={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3};
-addEventListener('keydown',e=>{if(G&&e.key in KEY){e.preventDefault();move(KEY[e.key])}});
-
-/* 360° Smooth Joystick with Diagonal Corner-Slide */
-const pad=$('pad'),knob=$('knob'),joyRing=$('joyRing'),MAX_R=38;
-let joyId=null,joyPrimary=-1,joyAlt=-1,joyTimer=null;
-function updateJoy(e){
-  const r=pad.getBoundingClientRect();
-  const cx=r.left+r.width/2,cy=r.top+r.height/2;
-  let dx=e.clientX-cx,dy=e.clientY-cy;
-  const dist=Math.hypot(dx,dy);
-  if(dist>MAX_R){dx=dx/dist*MAX_R;dy=dy/dist*MAX_R}
-  knob.style.transform=`translate(${dx}px,${dy}px)`;
-  if(dist<10){joyPrimary=-1;joyAlt=-1;return}
-  const deg=(Math.atan2(dy,dx)*180/Math.PI)+90;
-  joyRing.style.transform=`rotate(${deg}deg)`;
-  const ax=Math.abs(dx),ay=Math.abs(dy);
-  const hx=dx>0?1:3,vy=dy>0?2:0;
-  if(ax>ay){joyPrimary=hx;joyAlt=ay>dist*0.28?vy:-1}
-  else{joyPrimary=vy;joyAlt=ax>dist*0.28?hx:-1}
-}
-function stopJoy(){
-  clearInterval(joyTimer);joyTimer=null;joyId=null;joyPrimary=-1;joyAlt=-1;
-  pad.classList.remove('active');knob.style.transform='translate(0,0)';
-}
-pad.addEventListener('pointerdown',e=>{
-  if(joyId!==null)return;
-  e.preventDefault();unlock();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);
-  pad.classList.add('active');updateJoy(e);
-  if(joyPrimary>=0)move(joyPrimary,joyAlt);
-  joyTimer=setInterval(()=>{if(joyPrimary>=0)move(joyPrimary,joyAlt)},75);
-});
-pad.addEventListener('pointermove',e=>{if(e.pointerId===joyId)updateJoy(e)});
-pad.addEventListener('pointerup',e=>{if(e.pointerId===joyId)stopJoy()});
-pad.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)stopJoy()});
-
-let from;$('cv').onpointerdown=e=>from=[e.clientX,e.clientY];
-$('cv').onpointercancel=()=>from=null;
-$('cv').onpointerup=e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;if(Math.hypot(dx,dy)>14)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))};
+setInterval(()=>{if(!ch||!G||G.over)return;const p=G.pl[me.id],n=G.ids.length,now=Date.now();
+ const rx=+p.x.toFixed(2),ry=+p.y.toFixed(2),k=rx+','+ry;
+ if(k!==sent.k&&now-(sent.t||0)>=Math.max(110,10*n*(n+1))){sent={k,t:now};send('pos',{g:G.seed,id:me.id,x:rx,y:ry})}},50);
 </script></body></html>
