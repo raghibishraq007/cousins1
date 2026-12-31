@@ -1,48 +1,58 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Maze Race</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100dvh;overflow:hidden;background:#0f252d;color:#f4fbf8;font:15px system-ui,sans-serif;text-align:center;touch-action:manipulation}
-.screen{height:100dvh;max-width:520px;margin:0 auto;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;position:relative}
+html,body{margin:0;height:100dvh;overflow:hidden;background:radial-gradient(circle at 50% 0%,#183b47 0%,#0b1c22 70%);color:#f4fbf8;font:15px system-ui,sans-serif;text-align:center;touch-action:manipulation}
+.screen{height:100dvh;max-width:520px;margin:0 auto;padding:12px;display:flex;flex-direction:column;justify-content:space-between;gap:10px;position:relative}
 .hide{display:none!important}
-button,input,select{font:inherit;padding:9px 14px;border:0;border-radius:10px;background:#e8f1ee;color:#0f252d;transition:transform .09s ease,background .15s ease,opacity .15s ease}
+h1{margin:0;font-size:32px;letter-spacing:.6px;background:linear-gradient(90deg,#f4fbf8,#ffc43d);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+button,input,select{font:inherit;padding:10px 14px;border:0;border-radius:12px;background:#e8f1ee;color:#0f252d;font-weight:600;transition:transform .09s ease,background .15s ease,opacity .15s ease;box-shadow:0 3px 10px rgba(0,0,0,.2)}
+input{background:rgba(255,255,255,.92);outline:none}
 button:active:not(:disabled){transform:scale(.94)}
-button:disabled{opacity:.35}.on{background:#ffc43d}
+button:disabled{opacity:.35}.on{background:#ffc43d!important;color:#0f252d}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:10px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 #chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:auto;padding:2px}
-#chars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px;font-size:12px;background:rgba(232,241,238,.92)}
-#chars img,#chars i{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block}
-#gameTop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:0 2px}
-#big{min-height:28px;font-size:18px;font-weight:800;color:#ffc43d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chars button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px;font-size:12px;background:rgba(232,241,238,.92)}
+#chars img,#chars i{width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#gameTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+#big{min-height:24px;font-size:16px;font-weight:800;color:#ffc43d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#boostHud{color:#38bdf8;min-width:44px;text-align:right}
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:12px;touch-action:none;background:#0b1c22;box-shadow:0 6px 20px rgba(0,0,0,.35)}
-#pad{position:fixed;right:16px;bottom:16px;width:152px;height:152px;border-radius:50%;background:rgba(15,37,45,.55);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.38);user-select:none;z-index:20}
-#pad button{position:absolute;width:48px;height:48px;padding:0;border-radius:50%;font-size:18px;display:flex;align-items:center;justify-content:center;background:rgba(232,241,238,.88);color:#0f252d;touch-action:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#pad button:active{background:#ffc43d;transform:scale(.9)}
-#pad .u{top:8px;left:52px}#pad .d{bottom:8px;left:52px}#pad .l{left:8px;top:52px}#pad .r{right:8px;top:52px}
+canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:14px;touch-action:none;background:#0b1c22;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.42)}
+#pad{position:fixed;right:18px;bottom:18px;width:136px;height:136px;border-radius:50%;background:rgba(15,37,45,.52);border:1.5px solid rgba(255,255,255,.2);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.42);touch-action:none;user-select:none;z-index:20;display:flex;align-items:center;justify-content:center}
+#joyRing{position:absolute;inset:6px;border-radius:50%;border:2px solid transparent;pointer-events:none;opacity:0;transition:opacity .12s ease}
+#pad.active #joyRing{opacity:1;border-top-color:#ffc43d;box-shadow:0 -4px 14px rgba(255,196,61,.35)}
+#pad::before{content:'';position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(255,255,255,.18);pointer-events:none}
+#knob{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#cbd5e1);box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;transform:translate(0,0);transition:transform .08s ease-out}
+#pad.active #knob{transition:none;background:radial-gradient(circle at 35% 30%,#fff6d1,#ffc43d)}
 </style></head><body>
 
-<div id="join" class="screen" style="justify-content:center;gap:12px">
-  <h1 style="margin:0;letter-spacing:.5px">Maze Race</h1>
-  <div><input id="code" maxlength="2" inputmode="numeric" placeholder="Room 10-99" size="10"> <button id="enter">Join room</button></div>
-  <p id="note" style="margin:0;font-size:13px;opacity:.85"></p>
+<div id="join" class="screen" style="justify-content:center;gap:14px">
+  <h1>Maze Race</h1>
+  <div class="card" style="display:flex;gap:8px;justify-content:center;align-items:center">
+    <input id="code" maxlength="2" inputmode="numeric" placeholder="Room 10-99" size="10">
+    <button id="enter">Join room</button>
+  </div>
+  <p id="note" style="margin:0;font-size:13px;opacity:.82"></p>
 </div>
 
 <div id="lobby" class="screen hide">
-  <div><h3 id="title" style="margin:4px 0"></h3>
-    <label>Level <select id="level"><option>1<option>2<option>3<option>4<option>5<option>6<option>7<option>8</select></label>
-    <button id="ready">Ready</button>
+  <div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+    <h3 id="title" style="margin:0;font-size:16px"></h3>
+    <div style="display:flex;align-items:center;gap:6px">
+      <label style="font-size:13px;font-weight:600">L <select id="level" style="padding:6px 8px"><option>1<option>2<option>3<option>4<option>5<option>6<option>7<option>8</select></label>
+      <button id="ready">Ready</button>
+    </div>
   </div>
   <div id="chars"></div>
-  <p id="list" style="margin:0;font-size:12px;min-height:34px;opacity:.9"></p>
+  <p id="list" class="card" style="margin:0;font-size:12px;min-height:38px;display:flex;align-items:center;justify-content:center;opacity:.92"></p>
 </div>
 
 <div id="game" class="screen hide">
   <div id="gameTop"><span id="hudInfo">L1/8</span><span id="big"></span><span id="boostHud"></span></div>
   <div id="stage"><canvas id="cv" width="450" height="600"></canvas></div>
-  <div id="pad" aria-label="Movement controls">
-    <button class="u" data-d="0" aria-label="Up">▲</button>
-    <button class="l" data-d="3" aria-label="Left">◀</button>
-    <button class="d" data-d="2" aria-label="Down">▼</button>
-    <button class="r" data-d="1" aria-label="Right">▶</button>
+  <div id="pad" aria-label="360 joystick movement control">
+    <div id="joyRing"></div>
+    <div id="knob"></div>
   </div>
 </div>
 
@@ -64,7 +74,7 @@ const CHARS=[
  C('Tonmoy','#00a2c7',1.3,1.4,'Tonmoy!','Go go go','Yes yes yes!'),
  C('Tanjin','#ad7f58',1.8,1.0,'Tanjin has arrived','All set','Tanjin rules!'),
  C('Ariba','#f5b301',2.0,1.2,'Ariba here','Ready ready','Ariba did it!')];
-/* 3. SFX & VOLUME (fun, crisp, addictive tones) */
+/* 3. SFX & VOLUME */
 const SFX={
   click:['sine',[680,920],.04],
   step:['triangle',[340,460],.025],
@@ -123,7 +133,7 @@ function sync(){const i=P.findIndex(p=>p.id===me.id);if(i<0)return;
 
 function rng(a){return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}}
 function maze(seed,l){
- const r=rng(seed),[cols,rows,twist,loops]=LEVELS[l-1],total=cols*rows;
+ const r=rng(seed),[cols,rows,twist]=LEVELS[l-1],total=cols*rows;
  const open=Array(total).fill(0),seen=new Set([0]),stack=[0];
  while(stack.length){
   const cur=r()<twist?stack[stack.length-1]:stack[r()*stack.length|0];
@@ -154,11 +164,13 @@ function bakeWalls(M){
 function on(m){
  if(m.type==='level'){level=Math.min(MAX_LVL,Math.max(1,m.n));return sync()}
  if(m.type==='start'){if(!m.who.some(w=>w.id===me.id))return;
+  if(G&&G.done)clearInterval(G.done);
+  stopJoy();
   timers.forEach(clearTimeout);timers=[];
   level=m.level;const M=maze(m.seed,level);bakeWalls(M);
   G={seed:m.seed,M,ids:m.who.map(w=>w.id),pl:{},go:Infinity,over:false,done:null,best:null};
   m.who.forEach(w=>G.pl[w.id]={char:w.char,x:M.start[0],y:M.start[1]});
-  boostUntil=0;me.busy=true;me.ready=false;sent={};track();show('game');$('hudInfo').textContent=`L${level}/${MAX_LVL}`;draw();
+  boostUntil=0;$('boostHud').textContent='';me.busy=true;me.ready=false;sent={};track();show('game');$('hudInfo').textContent=`L${level}/${MAX_LVL}`;draw();
   [3,2,1,0].forEach((n,i)=>timers.push(setTimeout(()=>{$('big').textContent=n||'GO!';sfx(n?'count':'go');if(!n)G.go=performance.now()},i*900)))}
  if(!G||m.g!==G.seed||G.over)return;
  if(m.type==='pos'&&m.id!==me.id&&G.pl[m.id]){Object.assign(G.pl[m.id],{x:m.x,y:m.y});draw()}
@@ -166,7 +178,7 @@ function on(m){
  if(m.type==='finish'&&G.ids.includes(m.id)){const judge=P.find(p=>G.ids.includes(p.id));if(judge?.id!==me.id)return;
   if(!G.best){const g=G.seed;timers.push(setTimeout(()=>{if(G&&G.seed===g){const c=G.pl[G.best.id].char;send('win',{g,id:G.best.id,s:{...scores,[c]:(scores[c]||0)+1}})}},850))}
   if(!G.best||m.time<G.best.time)G.best=m}
- if(m.type==='win'){G.over=true;clearInterval(G.done);timers.forEach(clearTimeout);timers=[];const c=G.pl[m.id].char;scores=m.s;
+ if(m.type==='win'){G.over=true;clearInterval(G.done);stopJoy();timers.forEach(clearTimeout);timers=[];$('boostHud').textContent='';const c=G.pl[m.id].char;scores=m.s;
   let text=CHARS[c].name+' wins L'+level+'!';
   if(level===MAX_LVL){const top=Math.max(0,...Object.values(scores));text='Champ: '+Object.keys(scores).filter(k=>scores[k]===top).map(k=>CHARS[k].name).join('&')}
   $('big').textContent=text;sfx(m.id===me.id?'win':'lose');setTimeout(()=>say(c,'win'),600);
@@ -181,26 +193,62 @@ function draw(){if(!G||!wallCanvas)return;const{M,pl}=G,x=$('cv').getContext('2d
   else{x.fillStyle='#fff';x.font=`bold ${r*1.2}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText(CHARS[p.char].name[0],cx,cy)}
   x.restore();x.beginPath();x.arc(cx,cy,r,0,7);x.lineWidth=id===me.id?3:1.5;x.strokeStyle=id===me.id?'#fff':CHARS[p.char].color;x.stroke()})}
 
-function move(d){const now=performance.now();if(!G||G.over||G.done||now<G.go)return;
- const cd=now<boostUntil?55:115;if(now-lastStep<cd)return;lastStep=now;
- const p=G.pl[me.id],M=G.M;if(!(M.open[p.y*M.cols+p.x]&1<<d))return sfx('bump');
- p.x+=D[d][0];p.y+=D[d][1];
+function move(d,alt=-1){const now=performance.now();if(!G||G.over||G.done||now<G.go)return;
+ const cd=now<boostUntil?55:115;if(now-lastStep<cd)return;
+ const p=G.pl[me.id],M=G.M;
+ let chosen=-1;
+ if(M.open[p.y*M.cols+p.x]&1<<d)chosen=d;
+ else if(alt>=0&&(M.open[p.y*M.cols+p.x]&1<<alt))chosen=alt;
+ lastStep=now;
+ if(chosen<0)return sfx('bump');
+ p.x+=D[chosen][0];p.y+=D[chosen][1];
  const bi=M.boosts.findIndex(([bx,by,act])=>act&&bx===p.x&&by===p.y);
  if(bi>=0){M.boosts[bi][2]=false;boostUntil=now+5000;sfx('boost');send('boost',{g:G.seed,idx:bi})}
  else sfx('step');
  draw();
  if(p.x===M.goal[0]&&p.y===M.goal[1]){const m={g:G.seed,id:me.id,time:now-G.go};$('big').textContent='Finished!';send('finish',m);G.done=setInterval(()=>send('finish',m),1400)}}
 
-setInterval(()=>{if(!G||G.over)return;const rem=Math.max(0,((boostUntil-performance.now())/1000)).toFixed(1);
+setInterval(()=>{if(!G||G.over){if($('boostHud').textContent)$('boostHud').textContent='';return}const rem=Math.max(0,((boostUntil-performance.now())/1000)).toFixed(1);
  $('boostHud').textContent=boostUntil>performance.now()?`⚡${rem}s`:'';},100);
 setInterval(()=>{if(!ch||!G||G.over)return;const p=G.pl[me.id],n=G.ids.length,now=Date.now(),k=p.x+','+p.y;
  if(k!==sent.k&&now-(sent.t||0)>=Math.max(140,12*n*(n+1))){sent={k,t:now};send('pos',{g:G.seed,id:me.id,x:p.x,y:p.y})}},55);
 
 const KEY={ArrowUp:0,ArrowRight:1,ArrowDown:2,ArrowLeft:3,w:0,d:1,s:2,a:3};
 addEventListener('keydown',e=>{if(G&&e.key in KEY){e.preventDefault();move(KEY[e.key])}});
-document.querySelectorAll('#pad button').forEach(b=>{let h;const stop=()=>clearInterval(h);
- b.onpointerdown=e=>{e.preventDefault();unlock();stop();move(+b.dataset.d);h=setInterval(()=>move(+b.dataset.d),110)};
- b.onpointerup=b.onpointerleave=b.onpointercancel=stop});
+
+/* 360° Smooth Joystick with Diagonal Corner-Slide */
+const pad=$('pad'),knob=$('knob'),joyRing=$('joyRing'),MAX_R=38;
+let joyId=null,joyPrimary=-1,joyAlt=-1,joyTimer=null;
+function updateJoy(e){
+  const r=pad.getBoundingClientRect();
+  const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  let dx=e.clientX-cx,dy=e.clientY-cy;
+  const dist=Math.hypot(dx,dy);
+  if(dist>MAX_R){dx=dx/dist*MAX_R;dy=dy/dist*MAX_R}
+  knob.style.transform=`translate(${dx}px,${dy}px)`;
+  if(dist<10){joyPrimary=-1;joyAlt=-1;return}
+  const deg=(Math.atan2(dy,dx)*180/Math.PI)+90;
+  joyRing.style.transform=`rotate(${deg}deg)`;
+  const ax=Math.abs(dx),ay=Math.abs(dy);
+  const hx=dx>0?1:3,vy=dy>0?2:0;
+  if(ax>ay){joyPrimary=hx;joyAlt=ay>dist*0.28?vy:-1}
+  else{joyPrimary=vy;joyAlt=ax>dist*0.28?hx:-1}
+}
+function stopJoy(){
+  clearInterval(joyTimer);joyTimer=null;joyId=null;joyPrimary=-1;joyAlt=-1;
+  pad.classList.remove('active');knob.style.transform='translate(0,0)';
+}
+pad.addEventListener('pointerdown',e=>{
+  if(joyId!==null)return;
+  e.preventDefault();unlock();joyId=e.pointerId;pad.setPointerCapture(e.pointerId);
+  pad.classList.add('active');updateJoy(e);
+  if(joyPrimary>=0)move(joyPrimary,joyAlt);
+  joyTimer=setInterval(()=>{if(joyPrimary>=0)move(joyPrimary,joyAlt)},75);
+});
+pad.addEventListener('pointermove',e=>{if(e.pointerId===joyId)updateJoy(e)});
+pad.addEventListener('pointerup',e=>{if(e.pointerId===joyId)stopJoy()});
+pad.addEventListener('pointercancel',e=>{if(e.pointerId===joyId)stopJoy()});
+
 let from;$('cv').onpointerdown=e=>from=[e.clientX,e.clientY];
 $('cv').onpointercancel=()=>from=null;
 $('cv').onpointerup=e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;if(Math.hypot(dx,dy)>14)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))};
