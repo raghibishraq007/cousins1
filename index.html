@@ -1,43 +1,48 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Maze Race</title>
 <style>
-*{box-sizing:border-box}
-html,body{margin:0;height:100dvh;overflow:hidden;background:#13303a;color:#f4fbf8;font:15px system-ui,sans-serif;text-align:center;touch-action:manipulation}
-.screen{height:100dvh;max-width:520px;margin:0 auto;padding:8px;display:flex;flex-direction:column;justify-content:space-between;gap:6px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100dvh;overflow:hidden;background:#0f252d;color:#f4fbf8;font:15px system-ui,sans-serif;text-align:center;touch-action:manipulation}
+.screen{height:100dvh;max-width:520px;margin:0 auto;padding:10px;display:flex;flex-direction:column;justify-content:space-between;gap:8px;position:relative}
 .hide{display:none!important}
-button,input,select{font:inherit;padding:8px 12px;border:0;border-radius:8px;background:#e8f1ee;color:#13303a}
+button,input,select{font:inherit;padding:9px 14px;border:0;border-radius:10px;background:#e8f1ee;color:#0f252d;transition:transform .09s ease,background .15s ease,opacity .15s ease}
+button:active:not(:disabled){transform:scale(.94)}
 button:disabled{opacity:.35}.on{background:#ffc43d}
-#chars{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;overflow:auto;padding:2px}
-#chars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px;font-size:12px}
+#chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:auto;padding:2px}
+#chars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:7px;font-size:12px;background:rgba(232,241,238,.92)}
 #chars img,#chars i{width:46px;height:46px;border-radius:50%;object-fit:cover;display:block}
-#gameTop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700}
+#gameTop{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:0 2px}
 #big{min-height:28px;font-size:18px;font-weight:800;color:#ffc43d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
-canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:8px;touch-action:none;background:#0d2229}
-#pad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,46px);gap:6px;justify-content:center;user-select:none}
-#pad button{padding:0;font-size:20px;touch-action:none}
-#pad .u{grid-column:2;grid-row:1}#pad .l{grid-column:1;grid-row:2}#pad .d{grid-column:2;grid-row:2}#pad .r{grid-column:3;grid-row:2}
+canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:12px;touch-action:none;background:#0b1c22;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#pad{position:fixed;right:16px;bottom:16px;width:152px;height:152px;border-radius:50%;background:rgba(15,37,45,.55);border:1px solid rgba(255,255,255,.16);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);box-shadow:0 8px 24px rgba(0,0,0,.38);user-select:none;z-index:20}
+#pad button{position:absolute;width:48px;height:48px;padding:0;border-radius:50%;font-size:18px;display:flex;align-items:center;justify-content:center;background:rgba(232,241,238,.88);color:#0f252d;touch-action:none;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+#pad button:active{background:#ffc43d;transform:scale(.9)}
+#pad .u{top:8px;left:52px}#pad .d{bottom:8px;left:52px}#pad .l{left:8px;top:52px}#pad .r{right:8px;top:52px}
 </style></head><body>
 
 <div id="join" class="screen" style="justify-content:center;gap:12px">
-  <h1 style="margin:0">Maze Race</h1>
+  <h1 style="margin:0;letter-spacing:.5px">Maze Race</h1>
   <div><input id="code" maxlength="2" inputmode="numeric" placeholder="Room 10-99" size="10"> <button id="enter">Join room</button></div>
-  <p id="note" style="margin:0;font-size:13px;opacity:.9"></p>
+  <p id="note" style="margin:0;font-size:13px;opacity:.85"></p>
 </div>
 
-<div id="lobby" class="screen">
+<div id="lobby" class="screen hide">
   <div><h3 id="title" style="margin:4px 0"></h3>
     <label>Level <select id="level"><option>1<option>2<option>3<option>4<option>5<option>6<option>7<option>8</select></label>
     <button id="ready">Ready</button>
   </div>
   <div id="chars"></div>
-  <p id="list" style="margin:0;font-size:12px;min-height:34px"></p>
+  <p id="list" style="margin:0;font-size:12px;min-height:34px;opacity:.9"></p>
 </div>
 
 <div id="game" class="screen hide">
   <div id="gameTop"><span id="hudInfo">L1/8</span><span id="big"></span><span id="boostHud"></span></div>
   <div id="stage"><canvas id="cv" width="450" height="600"></canvas></div>
-  <div id="pad">
-    <button class="u" data-d="0">▲</button><button class="l" data-d="3">◀</button><button class="d" data-d="2">▼</button><button class="r" data-d="1">▶</button>
+  <div id="pad" aria-label="Movement controls">
+    <button class="u" data-d="0" aria-label="Up">▲</button>
+    <button class="l" data-d="3" aria-label="Left">◀</button>
+    <button class="d" data-d="2" aria-label="Down">▼</button>
+    <button class="r" data-d="1" aria-label="Right">▶</button>
   </div>
 </div>
 
@@ -59,9 +64,18 @@ const CHARS=[
  C('Tonmoy','#00a2c7',1.3,1.4,'Tonmoy!','Go go go','Yes yes yes!'),
  C('Tanjin','#ad7f58',1.8,1.0,'Tanjin has arrived','All set','Tanjin rules!'),
  C('Ariba','#f5b301',2.0,1.2,'Ariba here','Ready ready','Ariba did it!')];
-/* 3. SFX & VOLUME */
-const SFX={click:['sine',[660],.06],step:['triangle',[220],.03],bump:['sawtooth',[90],.08],boost:['sine',[520,780,1040],.07],count:['square',[440],.15],go:['square',[880],.35],win:['triangle',[523,659,784,1047],.15],lose:['sawtooth',[330,262,196],.22]};
-const VOLUME={sfx:0.25,voice:1};
+/* 3. SFX & VOLUME (fun, crisp, addictive tones) */
+const SFX={
+  click:['sine',[680,920],.04],
+  step:['triangle',[340,460],.025],
+  bump:['sawtooth',[140,95],.045],
+  boost:['sine',[523,659,784,1047,1319],.045],
+  count:['triangle',[523],.11],
+  go:['triangle',[659,880,1047],.09],
+  win:['triangle',[523,659,784,1047,1319,1568],.09],
+  lose:['sawtooth',[330,277,220,175],.13]
+};
+const VOLUME={sfx:0.22,voice:1};
 /* 4. 8 LEVELS: [cols, rows, twistiness, extraLoopsNearGoal] */
 const LEVELS=[[9,13,.25,0],[11,15,.4,0],[13,19,.55,0],[15,21,.68,1],[17,25,.78,1],[19,27,.86,2],[21,31,.92,2],[23,33,.96,3]];
 const MAX_LVL=LEVELS.length;
@@ -75,7 +89,7 @@ const isFile=s=>/\.(mp3|wav|ogg|m4a)$/i.test(s);
 function unlock(){AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume()}
 function gain(v){const g=AC.createGain();g.gain.value=v;g.connect(AC.destination);return g}
 async function file(path,v){try{buf[path]=buf[path]||await AC.decodeAudioData(await(await fetch(path)).arrayBuffer());const s=AC.createBufferSource();s.buffer=buf[path];s.connect(gain(v));s.start()}catch{}}
-function sfx(k){const s=SFX[k];if(!AC||!s)return;if(typeof s==='string')return file(s,VOLUME.sfx*2);s[1].forEach((f,i)=>{const o=AC.createOscillator(),t=AC.currentTime+i*s[2];o.type=s[0];o.frequency.value=f;o.connect(gain(VOLUME.sfx));o.start(t);o.stop(t+s[2])})}
+function sfx(k){const s=SFX[k];if(!AC||!s)return;if(typeof s==='string')return file(s,VOLUME.sfx*2);s[1].forEach((f,i)=>{const o=AC.createOscillator(),t=AC.currentTime+i*s[2],g=AC.createGain();o.type=s[0];o.frequency.value=f;g.gain.setValueAtTime(VOLUME.sfx,t);g.gain.exponentialRampToValueAtTime(0.001,t+s[2]+.02);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+s[2]+.03)})}
 function say(i,k){const c=CHARS[i];if(!c)return;if(isFile(c[k]))return file(c[k],VOLUME.voice);if(!window.speechSynthesis)return;const u=new SpeechSynthesisUtterance(c[k]);u.pitch=c.pitch;u.rate=c.rate;u.volume=VOLUME.voice;const v=c.voice&&speechSynthesis.getVoices().find(v=>v.name.includes(c.voice));if(v)u.voice=v;speechSynthesis.cancel();speechSynthesis.speak(u)}
 
 function send(type,data={}){const m={type,...data};if(ch)ch.send({type:'broadcast',event:'m',payload:m});else setTimeout(()=>on(m),0)}
@@ -117,11 +131,9 @@ function maze(seed,l){
   const nb=D.map((d,i)=>[x+d[0],y+d[1],i]).filter(([a,b])=>a>=0&&b>=0&&a<cols&&b<rows&&!seen.has(b*cols+a));
   if(!nb.length){const idx=stack.indexOf(cur);if(idx>=0)stack.splice(idx,1);continue}
   const[a,b,i]=nb[r()*nb.length|0];open[cur]|=1<<i;open[b*cols+a]|=1<<(i+2)%4;seen.add(b*cols+a);stack.push(b*cols+a)}
- // Add decoy dead-end braids & limited loops near goal for higher levels
  for(let k=0;k<cols*rows*0.12;k++){const c=r()*total|0,x=c%cols,y=c/cols|0,i=r()*4|0,nx=x+D[i][0],ny=y+D[i][1];
   if(nx>=0&&ny>=0&&nx<cols&&ny<rows&&!(open[c]&1<<i)&&r()<0.35){open[c]|=1<<i;open[ny*cols+nx]|=1<<(i+2)%4}}
  const start=[0,0],goal=[cols-1,rows-1];
- // Place 3-5 random speed boosts away from start/goal
  const boosts=[];const used=new Set([0,total-1]);
  const bCount=3+(l>=5?2:0);
  for(let tries=0;tries<200&&boosts.length<bCount;tries++){const idx=1+(r()*(total-2)|0);if(used.has(idx))continue;used.add(idx);boosts.push([idx%cols,idx/cols|0,true])}
@@ -142,6 +154,7 @@ function bakeWalls(M){
 function on(m){
  if(m.type==='level'){level=Math.min(MAX_LVL,Math.max(1,m.n));return sync()}
  if(m.type==='start'){if(!m.who.some(w=>w.id===me.id))return;
+  timers.forEach(clearTimeout);timers=[];
   level=m.level;const M=maze(m.seed,level);bakeWalls(M);
   G={seed:m.seed,M,ids:m.who.map(w=>w.id),pl:{},go:Infinity,over:false,done:null,best:null};
   m.who.forEach(w=>G.pl[w.id]={char:w.char,x:M.start[0],y:M.start[1]});
@@ -153,7 +166,7 @@ function on(m){
  if(m.type==='finish'&&G.ids.includes(m.id)){const judge=P.find(p=>G.ids.includes(p.id));if(judge?.id!==me.id)return;
   if(!G.best){const g=G.seed;timers.push(setTimeout(()=>{if(G&&G.seed===g){const c=G.pl[G.best.id].char;send('win',{g,id:G.best.id,s:{...scores,[c]:(scores[c]||0)+1}})}},850))}
   if(!G.best||m.time<G.best.time)G.best=m}
- if(m.type==='win'){G.over=true;clearInterval(G.done);timers.forEach(clearTimeout);const c=G.pl[m.id].char;scores=m.s;
+ if(m.type==='win'){G.over=true;clearInterval(G.done);timers.forEach(clearTimeout);timers=[];const c=G.pl[m.id].char;scores=m.s;
   let text=CHARS[c].name+' wins L'+level+'!';
   if(level===MAX_LVL){const top=Math.max(0,...Object.values(scores));text='Champ: '+Object.keys(scores).filter(k=>scores[k]===top).map(k=>CHARS[k].name).join('&')}
   $('big').textContent=text;sfx(m.id===me.id?'win':'lose');setTimeout(()=>say(c,'win'),600);
@@ -161,10 +174,8 @@ function on(m){
 
 function draw(){if(!G||!wallCanvas)return;const{M,pl}=G,x=$('cv').getContext('2d');
  x.drawImage(wallCanvas,0,0);
- // Speed boosts
  M.boosts.forEach(([bx,by,active])=>{if(!active)return;x.fillStyle='#38bdf8';x.beginPath();x.arc(M._ox+(bx+.5)*M._s,M._oy+(by+.5)*M._s,M._s*.28,0,7);x.fill()});
- // Players
- Object.keys(pl).sort(a=>a===me.id?1:-1).forEach(id=>{const p=pl[id],cx=M._ox+(p.x+.5)*M._s,cy=M._oy+(p.y+.5)*M._s,r=M._s*.38;
+ Object.keys(pl).sort((a,b)=>(a===me.id?1:0)-(b===me.id?1:0)).forEach(id=>{const p=pl[id],cx=M._ox+(p.x+.5)*M._s,cy=M._oy+(p.y+.5)*M._s,r=M._s*.38;
   x.save();x.beginPath();x.arc(cx,cy,r,0,7);x.fillStyle=CHARS[p.char].color;x.fill();x.clip();
   if(pics[p.char])x.drawImage(pics[p.char],cx-r,cy-r,r*2,r*2);
   else{x.fillStyle='#fff';x.font=`bold ${r*1.2}px system-ui`;x.textAlign='center';x.textBaseline='middle';x.fillText(CHARS[p.char].name[0],cx,cy)}
@@ -191,5 +202,6 @@ document.querySelectorAll('#pad button').forEach(b=>{let h;const stop=()=>clearI
  b.onpointerdown=e=>{e.preventDefault();unlock();stop();move(+b.dataset.d);h=setInterval(()=>move(+b.dataset.d),110)};
  b.onpointerup=b.onpointerleave=b.onpointercancel=stop});
 let from;$('cv').onpointerdown=e=>from=[e.clientX,e.clientY];
-$('cv').onpointerup=e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];if(Math.hypot(dx,dy)>14)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))};
+$('cv').onpointercancel=()=>from=null;
+$('cv').onpointerup=e=>{if(!from)return;const dx=e.clientX-from[0],dy=e.clientY-from[1];from=null;if(Math.hypot(dx,dy)>14)move(Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0))};
 </script></body></html>
