@@ -13,24 +13,21 @@ button:disabled{opacity:.35}.on{background:#ffc43d!important;color:#0f252d}
 #chars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;overflow:auto;padding:2px}
 #chars button{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 6px;font-size:12px;background:rgba(232,241,238,.92)}
 #chars img,#chars i{width:48px;height:48px;border-radius:50%;object-fit:cover;display:block;box-shadow:0 2px 8px rgba(0,0,0,.25)}
-#gameTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12)}
+#gameTop{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:700;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);position:relative;z-index:30}
 #big{min-height:24px;font-size:16px;font-weight:800;color:#ffc43d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #boostHud{color:#38bdf8;min-width:44px;text-align:right}
 #stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
 canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;border-radius:14px;touch-action:none;background:#0b1c22;border:1px solid rgba(255,255,255,.14);box-shadow:0 10px 28px rgba(0,0,0,.42)}
 
-/* Floating 360° Analog Joystick Zone (Bottom-Right) */
-#joyZone{position:fixed;right:0;bottom:0;width:min(48vw,220px);height:min(40dvh,220px);z-index:25;touch-action:none;user-select:none}
-#joyBase{position:fixed;width:128px;height:128px;margin-left:-64px;margin-top:-64px;border-radius:50%;background:rgba(15,37,45,.42);border:1.5px solid rgba(255,255,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.38);pointer-events:none;opacity:0;transform:scale(.82);transition:opacity .14s ease,transform .14s ease;display:flex;align-items:center;justify-content:center}
+/* Free-Floating 360° Analog Joystick Zone (Anywhere below top HUD) */
+#joyZone{position:fixed;left:0;right:0;top:52px;bottom:0;z-index:25;touch-action:none;user-select:none}
+#joyBase{position:fixed;left:0;top:0;width:128px;height:128px;margin-left:-64px;margin-top:-64px;border-radius:50%;background:rgba(15,37,45,.42);border:1.5px solid rgba(255,255,255,.24);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 26px rgba(0,0,0,.38);pointer-events:none;opacity:0;transform:scale(.82);transition:opacity .14s ease,transform .14s ease;display:flex;align-items:center;justify-content:center;z-index:26}
 #joyBase.show{opacity:1;transform:scale(1)}
 #joyRing{position:absolute;inset:5px;border-radius:50%;border:2px solid transparent;pointer-events:none;opacity:0;transition:opacity .12s ease}
 #joyBase.moving #joyRing{opacity:1;border-top-color:#ffc43d;box-shadow:0 -4px 12px rgba(255,196,61,.35)}
 #joyBase::before{content:'';position:absolute;inset:14px;border-radius:50%;border:1px dashed rgba(255,255,255,.2);pointer-events:none}
 #joyKnob{width:50px;height:50px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,rgba(203,213,225,.92));box-shadow:0 4px 14px rgba(0,0,0,.4);pointer-events:none;transform:translate(0,0);transition:transform .08s ease-out,background .12s ease}
 #joyBase.moving #joyKnob{transition:none;background:radial-gradient(circle at 35% 30%,#fff6d1,#ffc43d)}
-/* Subtle idle hint circle in bottom-right */
-#joyHint{position:fixed;right:24px;bottom:24px;width:64px;height:64px;border-radius:50%;border:1.5px dashed rgba(255,255,255,.22);background:rgba(15,37,45,.25);pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;color:rgba(255,255,255,.35);font-size:18px;transition:opacity .15s ease}
-#joyHint.hideHint{opacity:0}
 </style></head><body>
 
 <div id="join" class="screen" style="justify-content:center;gap:14px">
@@ -57,7 +54,6 @@ canvas{max-width:100%;max-height:100%;aspect-ratio:3/4;height:auto;width:auto;bo
 <div id="game" class="screen hide">
   <div id="gameTop"><span id="hudInfo">L1/8</span><span id="big"></span><span id="boostHud"></span></div>
   <div id="stage"><canvas id="cv" width="450" height="600"></canvas></div>
-  <div id="joyHint" aria-hidden="true">◎</div>
   <div id="joyZone" aria-label="Floating 360 degree joystick"></div>
   <div id="joyBase" aria-hidden="true"><div id="joyRing"></div><div id="joyKnob"></div></div>
 </div>
@@ -232,14 +228,14 @@ function applyAnalog(vx,vy,dt,now){
  }
 }
 
-/* Floating 360° Analog Virtual Joystick (Bottom-Right) */
-const joyZone=$('joyZone'),joyBase=$('joyBase'),joyRing=$('joyRing'),joyKnob=$('joyKnob'),joyHint=$('joyHint'),MAX_R=38;
+/* Free-Floating 360° Analog Virtual Joystick (Spawns anywhere you touch) */
+const joyZone=$('joyZone'),joyBase=$('joyBase'),joyRing=$('joyRing'),joyKnob=$('joyKnob'),MAX_R=38;
 let joyId=null,joyOriginX=0,joyOriginY=0,joyVec={x:0,y:0},joyActive=false;
 function startJoy(id,x,y){
  if(joyActive)return;
  unlock();joyActive=true;joyId=id;joyOriginX=x;joyOriginY=y;joyVec={x:0,y:0};
  joyBase.style.left=x+'px';joyBase.style.top=y+'px';
- joyBase.classList.add('show');joyBase.classList.remove('moving');joyHint.classList.add('hideHint');
+ joyBase.classList.add('show');joyBase.classList.remove('moving');
  joyKnob.style.transform='translate(0,0)';
 }
 function moveJoy(id,x,y){
@@ -257,17 +253,13 @@ function moveJoy(id,x,y){
 }
 function stopJoy(){
  joyActive=false;joyId=null;joyVec={x:0,y:0};
- joyBase.classList.remove('show','moving');joyHint.classList.remove('hideHint');
+ joyBase.classList.remove('show','moving');
  joyKnob.style.transform='translate(0,0)';
 }
-joyZone.addEventListener('pointerdown',e=>{e.preventDefault();joyZone.setPointerCapture?.(e.pointerId);startJoy('p'+e.pointerId,e.clientX,e.clientY)});
-joyZone.addEventListener('pointermove',e=>moveJoy('p'+e.pointerId,e.clientX,e.clientY));
-joyZone.addEventListener('pointerup',e=>{if(joyId==='p'+e.pointerId)stopJoy()});
-joyZone.addEventListener('pointercancel',e=>{if(joyId==='p'+e.pointerId)stopJoy()});
-joyZone.addEventListener('touchstart',e=>{e.preventDefault();const t=e.changedTouches[0];startJoy('t'+t.identifier,t.clientX,t.clientY)},{passive:false});
-joyZone.addEventListener('touchmove',e=>{e.preventDefault();for(const t of e.changedTouches)moveJoy('t'+t.identifier,t.clientX,t.clientY)},{passive:false});
-joyZone.addEventListener('touchend',e=>{for(const t of e.changedTouches)if(joyId==='t'+t.identifier)stopJoy()});
-joyZone.addEventListener('touchcancel',e=>{for(const t of e.changedTouches)if(joyId==='t'+t.identifier)stopJoy()});
+joyZone.addEventListener('pointerdown',e=>{e.preventDefault();joyZone.setPointerCapture?.(e.pointerId);startJoy(e.pointerId,e.clientX,e.clientY)});
+joyZone.addEventListener('pointermove',e=>moveJoy(e.pointerId,e.clientX,e.clientY));
+joyZone.addEventListener('pointerup',e=>{if(joyId===e.pointerId)stopJoy()});
+joyZone.addEventListener('pointercancel',e=>{if(joyId===e.pointerId)stopJoy()});
 
 /* Desktop Keyboard Support (normalized 360° vector) */
 const keys=new Set();
